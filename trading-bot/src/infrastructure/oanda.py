@@ -7,7 +7,7 @@ class OandaEndpointError(Exception):
     pass
 
 class OandaClient:
-    def __init__(self, api_key, account_id: str=None, is_live: bool=False):
+    def __init__(self, api_key: str, account_id: str, is_live: bool=False):
         self.api_key = api_key
         self.account_id = account_id
         self.base_url = (
@@ -15,20 +15,18 @@ class OandaClient:
             else "https://api-fxpractice.oanda.com/v3"
         )
 
-        if account_id:
-            self.base_url = f"{self.base_url}/accounts/{self.account_id}"
+        self.base_url = f"{self.base_url}/accounts/{self.account_id}"
 
-    # TODO: DECRYPT THE API KEY ON THE REQUEST
     def send_request(
         self,
-        endpoint: str,
         method: str,
+        endpoint: str=None,
         params: dict=None,
         data: dict=None
     ) -> requests.Response:
         response = requests.request(
             method=method,
-            url=f'{self.base_url}/{endpoint}',
+            url=f'{self.base_url}/{endpoint}' if endpoint else self.base_url,
             params=params,
             json=data,
             headers={
