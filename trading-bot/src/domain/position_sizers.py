@@ -1,39 +1,97 @@
-def size_position(
-    account_balance: float,
+# total open risk cap of 5% meaning that we cannot risk more than 5% of the
+# account balance across all open trades ($1000 = $50 = 5 x 1% trades)
+
+# portfolio margin cap of 50% meaning that we cannot lock more than 50% of
+# the account balance on total used margin
+
+# per trade margin cap of 10% means that each trade cannot use more than 10% of
+# the account balance on margin
+
+# compute on the lesser of the equity vs. balance to be conservative.
+
+# think about win percentage and the probability of losing N losing streak
+
+def calculate_units_using_risk_and_stop_loss(
     instrument: str,
-    sizing_type: str,
-    sizing_value: float,
-    conversion_rate: float,
-    direction: str
+    sizing_capital: float,
+    risk_fraction: float,
+    stop_loss_pips: float,
+    quote_to_account_rate: float
 ) -> int:
-    instrument = instrument.upper()
-    sizing_type = sizing_type.upper()
-    direction = direction.upper()
+    """
+    Calculates the number of units to trade based on a specific risk amount and
+    stop loss distance.
 
-    if direction not in ['LONG', 'SHORT']:
-        raise ValueError("Direction must be either 'LONG' or 'SHORT'")
+    Args:
+        instrument: The trading pair (e.g., "EUR_USD", "USD_JPY").
+        sizing_capital: The capital amount used to calculate risk.
+        risk_fraction: The fraction of sizing_capital to risk (e.g., 0.01 for 1%).
+        stop_loss_pips: The distance to the stop loss in pips.
+        quote_to_account_rate: The exchange rate from the quote currency to the account currency.
 
-    if sizing_type == 'FIXED_PIP_SIZE':
-        return fixed_pip_sizing(
-            account_balance,
-            instrument,
-            sizing_value,
-            conversion_rate,
-            direction
-        )
-    else:
-        raise ValueError(f'Unsupported sizing type: {sizing_type}')
+    Returns:
+        The number of units to trade (as an integer).
 
-def fixed_pip_sizing(
-    account_balance: float,
-    instrument: str,
-    sizing_value: float,
-    conversion_rate: float,
-    direction: str
-) -> int:
-    pip_size_units = (
-        account_balance * sizing_value * 100 if 'JPY' in instrument
-        else account_balance * sizing_value * 10000
+    Raises:
+        ValueError: If stop_loss_pips is not positive or risk_fraction is not between 0 and 1.
+    """
+    if stop_loss_pips <= 0:
+        raise ValueError("stop_loss_pips must be positive")
+
+    if risk_fraction >= 1 or risk_fraction <=0:
+        raise ValueError("risk_pct must be a decimal between 0 and 1")
+
+    risk_amount = sizing_capital * risk_fraction
+    target_pip_value = risk_amount / stop_loss_pips
+    
+    # TODO: THERE IS ONE PAIR THAT DOESN'T FOLLOW THIS RULE
+    target_units = (
+        target_pip_value * 100 if 'JPY' in instrument.upper()
+        else target_pip_value * 10000
     )
-    units = int(pip_size_units / conversion_rate)
-    return units if direction == 'LONG' else -1 * units
+
+    return int(target_units / quote_to_account_rate)
+
+def calculate_units_using_margin_limit(
+    sizing_capital: float,
+    margin_fraction: float,
+    margin_requirement_fraction: float,
+    currency_price: float,
+    quote_to_account_rate: float,
+) -> int:
+    """
+    Calculates the maximum number of units to trade based on a margin limit.
+
+    Args:
+        sizing_capital: The capital amount used to calculate the margin budget.
+        margin_fraction: The fraction of sizing_capital allowed for margin (e.g., 0.1 for 10%).
+        margin_requirement_fraction: The margin requirement fraction (e.g., 0.02 for 50:1 leverage).
+        currency_price: The current price of the base currency in terms of the quote currency.
+        quote_to_account_rate: The exchange rate from the quote currency to the account currency.
+
+    Returns:
+        The maximum number of units to trade based on the margin limit (as an integer).
+    """
+    margin_budget = sizing_capital * margin_fraction
+    max_trade_value = margin_budget / margin_requirement_fraction
+    base_to_account_rate = currency_price * quote_to_account_rate
+
+    return int(max_trade_value / base_to_account_rate)
+
+def calculate_trade_value(
+    trade_units: float,
+    currency_price: float,
+    quote_to_account_rate: float
+) -> int:
+    """
+    Calculates the total value of a trade in the account currency.
+
+    Args:
+        trade_units: The number of units in the trade.
+        currency_price: The current price of the base currency in terms of the quote currency.
+        quote_to_account_rate: The exchange rate from the quote currency to the account currency.
+
+    Returns:
+        The total value of the trade in the account currency.
+    """
+    return int(abs(trade_units) * currency_price * quote_to_account_rate)
