@@ -51,6 +51,28 @@ class OandaClient:
         quote_inst_filter: str = None,
         class_filter: str = None
     ) -> list[dict]:
+        """
+        Fetches and filters a list of available trading instruments and their metadata from OANDA.
+        
+        This function is useful for discovering tradeable pairs, their margin requirements, 
+        and financing costs. It includes client-side filtering to narrow down instruments 
+        by base currency, quote currency, or asset class.
+
+        Args:
+            instruments_filter: A list of specific instrument names to fetch (e.g., ["EUR_USD", "USD_JPY"]).
+            base_inst_filter: Filter for instruments where this is the base currency (e.g., "EUR").
+            quote_inst_filter: Filter for instruments where this is the quote currency (e.g., "USD").
+            class_filter: Filter by asset class (e.g., "forex", "metal", "commodity").
+
+        Returns:
+            A list of dictionaries, each containing:
+                - instrument: The OANDA instrument name (e.g., "EUR_USD").
+                - class: The category of the instrument.
+                - pip_location: The decimal place for pips (used for stop loss/take profit calculations).
+                - margin_rate: The margin requirement (e.g., "0.02" for 50:1 leverage).
+                - annualized_long_rate: The interest rate applied for holding a long position overnight.
+                - annualized_short_rate: The interest rate applied for holding a short position overnight.
+        """
         params = {}
         if instruments_filter:
             params['instruments'] = self._instrument_parser(instruments_filter)
@@ -103,6 +125,23 @@ class OandaClient:
         self,
         instruments: list[str]
     ) -> list[dict]:
+        """
+        Retrieves current market pricing and account-specific conversion rates for the given instruments.
+        
+        LLMs should use this function to get real-time rates before calculating position sizes 
+        or executing trades. It provides the mid-price and the conversion factor needed 
+        to translate quote currency P&L into the account's home currency.
+
+        Args:
+            instruments: A list of OANDA instrument names (e.g., ["EUR_USD", "BTC_USD"]).
+
+        Returns:
+            A list of dictionaries, each containing:
+                - instrument: The name of the instrument.
+                - currency_price: The current mid-market price (average of bid and ask).
+                - quote_to_account_rate: The exchange rate used to convert the instrument's quote currency 
+                  into the account's home currency. Essential for risk calculations.
+        """
         response = self.send_request(
             method='GET',
             endpoint='pricing',
@@ -120,8 +159,8 @@ class OandaClient:
 
             prices_data.append({
                 'instrument': price.get('instrument'),
-                'price_average': (closeout_bid + closeout_ask) / 2,
-                'conversion_factor_average': (positive_units + negative_units) / 2
+                'currency_price': (closeout_bid + closeout_ask) / 2,
+                'quote_to_account_rate': (positive_units + negative_units) / 2
             })
 
         return prices_data
