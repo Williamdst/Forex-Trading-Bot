@@ -57,7 +57,7 @@ def calculate_units_using_margin_limit(
     margin_fraction: float,
     margin_requirement_fraction: float,
     currency_price: float,
-    quote_to_account_rate: float,
+    quote_to_account_rate: float
 ) -> int:
     """
     Calculates the maximum number of units to trade based on a margin limit.
