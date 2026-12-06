@@ -1,5 +1,6 @@
 import requests
 from domain.instruments import INSTRUMENT_CLASSES, InstrumentClass
+from typing import Optional, Union
 
 class OandaAPIAuthError(Exception):
   pass
@@ -46,7 +47,7 @@ class OandaClient:
 
     def get_forex_instruments(
         self,
-        instruments_filter: list[str] = None,
+        instruments_filter: Union[list[str], str] = None,
         base_inst_filter: str = None,
         quote_inst_filter: str = None,
         class_filter: str = None
@@ -123,7 +124,7 @@ class OandaClient:
 
     def get_pricing_data(
         self,
-        instruments: list[str]
+        instruments: Union[list[str], str]
     ) -> list[dict]:
         """
         Retrieves current market pricing and account-specific conversion rates for the given instruments.
@@ -166,5 +167,8 @@ class OandaClient:
         return prices_data
 
     @staticmethod
-    def _instrument_parser(instruments: list[str]) -> str:
+    def _instrument_parser(instruments: Union[list[str], str]) -> str:
+        if isinstance(instruments, str):
+            return instruments.upper()
+
         return ",".join([_.upper() for _ in instruments])
