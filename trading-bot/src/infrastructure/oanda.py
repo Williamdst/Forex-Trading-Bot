@@ -59,7 +59,8 @@ class OandaClient:
         instruments_filter: Union[list[str], str] = None,
         base_inst_filter: str = None,
         quote_inst_filter: str = None,
-        class_filter: str = None
+        class_filter: str = None,
+        include_pricing_data: bool = False
     ) -> list[dict]:
         """
         Fetches and filters a list of available trading instruments and their metadata from OANDA.
@@ -73,6 +74,7 @@ class OandaClient:
             base_inst_filter: Filter for instruments where this is the base currency (e.g., "EUR").
             quote_inst_filter: Filter for instruments where this is the quote currency (e.g., "USD").
             class_filter: Filter by asset class (e.g., "forex", "metal", "commodity").
+            include_pricing_data: If True, fetches current pricing and conversion rates for the filtered instruments.
 
         Returns:
             A list of dictionaries, each containing:
@@ -82,6 +84,8 @@ class OandaClient:
                 - margin_rate: The margin requirement (e.g., "0.02" for 50:1 leverage).
                 - annualized_long_rate: The interest rate applied for holding a long position overnight.
                 - annualized_short_rate: The interest rate applied for holding a short position overnight.
+                - currency_price (optional): The current mid-market price (if include_pricing_data is True).
+                - quote_to_account_rate (optional): The conversion rate to account currency (if include_pricing_data is True).
         """
         params = {}
         if instruments_filter:
@@ -129,6 +133,20 @@ class OandaClient:
                 'annualized_short_rate': financing.get('shortRate')
                 'pip_decimal_place': abs(inst.get('pipLocation')),
             })
+
+        if include_pricing_data and instruments_data:
+            # Fetch after filtering so we only request what we return.
+            pricing_by_name = {
+                price['instrument']:
+                    price for price in self.get_pricing_data(
+                    instruments=[item['instrument'] for item in instruments_data]
+                )
+            }
+
+            for item in instruments_data:
+                price = pricing_by_name.get(item['instrument'], {})
+                item['currency_price'] = price.get('currency_price')
+                item['quote_to_account_rate'] = price.get('quote_to_account_rate')
 
         return instruments_data
 
