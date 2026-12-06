@@ -1,7 +1,7 @@
-# total open risk cap of 5% meaning that we cannot risk more than 5% of the
-# account balance across all open trades ($1000 = $50 = 5 x 1% trades)
+# total open risk cap of 7% meaning that we cannot risk more than 7% of the
+# account balance across all open trades ($1000 = $70 = 7 x 1% trades)
 
-# portfolio margin cap of 50% meaning that we cannot lock more than 50% of
+# portfolio margin cap of 70% meaning that we cannot lock more than 70% of
 # the account balance on total used margin
 
 # per trade margin cap of 10% means that each trade cannot use more than 10% of
@@ -77,21 +77,3 @@ def calculate_units_using_margin_limit(
     base_to_account_rate = currency_price * quote_to_account_rate
 
     return int(max_trade_value / base_to_account_rate)
-
-def calculate_trade_value(
-    trade_units: float,
-    currency_price: float,
-    quote_to_account_rate: float
-) -> int:
-    """
-    Calculates the total value of a trade in the account currency.
-
-    Args:
-        trade_units: The number of units in the trade.
-        currency_price: The current price of the base currency in terms of the quote currency.
-        quote_to_account_rate: The exchange rate from the quote currency to the account currency.
-
-    Returns:
-        The total value of the trade in the account currency.
-    """
-    return int(abs(trade_units) * currency_price * quote_to_account_rate)
