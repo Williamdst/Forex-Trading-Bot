@@ -127,11 +127,10 @@ class OandaClient:
             instruments_data.append({
                 'instrument': name,
                 'class': inst_class,
-                'pip_location': inst.get('pipLocation'),
-                'margin_rate': inst.get('marginRate'),
-                'annualized_long_rate': financing.get('longRate'),
-                'annualized_short_rate': financing.get('shortRate')
                 'pip_decimal_place': abs(inst.get('pipLocation')),
+                'margin_rate': float(inst.get('marginRate')),
+                'annualized_long_rate': float(financing.get('longRate')),
+                'annualized_short_rate': float(financing.get('shortRate'))
             })
 
         if include_pricing_data and instruments_data:
