@@ -1,5 +1,14 @@
 import requests
 from domain.instruments import INSTRUMENT_CLASSES, InstrumentClass
+from domain.orders import (
+    TimeInForce, 
+    OrderPositionFill, 
+    ClientExtensions, 
+    TakeProfitDetails, 
+    StopLossDetails, 
+    TrailingStopLossDetails
+)
+from dataclasses import asdict
 from typing import Optional, Union
 
 class OandaAPIAuthError(Exception):
@@ -69,7 +78,7 @@ class OandaClient:
             A list of dictionaries, each containing:
                 - instrument: The OANDA instrument name (e.g., "EUR_USD").
                 - class: The category of the instrument.
-                - pip_location: The decimal place for pips (used for stop loss/take profit calculations).
+                - pip_decimal_place: The decimal place for pips (used for stop loss/take profit calculations).
                 - margin_rate: The margin requirement (e.g., "0.02" for 50:1 leverage).
                 - annualized_long_rate: The interest rate applied for holding a long position overnight.
                 - annualized_short_rate: The interest rate applied for holding a short position overnight.
@@ -118,6 +127,7 @@ class OandaClient:
                 'margin_rate': inst.get('marginRate'),
                 'annualized_long_rate': financing.get('longRate'),
                 'annualized_short_rate': financing.get('shortRate')
+                'pip_decimal_place': abs(inst.get('pipLocation')),
             })
 
         return instruments_data
