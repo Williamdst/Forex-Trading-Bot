@@ -193,6 +193,75 @@ class OandaClient:
 
         return prices_data
 
+    # TODO: FIND TOTAL OPEN RISK PCT AND REMAINING RISK
+    def get_account_financials(self, portfolio_margin_cap_fraction: float = 0.7) -> dict:
+        """
+        Retrieves key financial metrics for the account, including balance, unrealized P&L, 
+        NAV, margin usage, and sizing capital.
+
+        Sizing capital is defined as the smaller of the account balance and NAV, 
+        providing a conservative basis for risk calculations.
+
+        Args:
+            portfolio_margin_cap_fraction: The fraction of sizing capital allowed for margin (default 0.50).
+
+        Returns:
+            A dictionary containing:
+                - account_balance: The current account balance.
+                - unrealized_profit_loss: Total unrealized profit/loss from open positions.
+                - unrealized_profit_loss_percent: Unrealized P&L as a percentage of sizing capital.
+                - net_asset_value: Net Asset Value (Balance + Unrealized P&L).
+                - sizing_capital: The minimum of balance and NAV.
+                - total_margin_used: Total margin currently committed to open positions.
+                - total_margin_used_percent: Total margin used as a percentage of sizing capital.
+                - remaining_margin_available: Remaining margin available for new trades (OANDA reporting).
+                - remaining_margin_available_percent: Remaining margin available as a percentage of sizing capital.
+                - portfolio_margin_cap: The calculated margin cap based on sizing capital and fraction.
+                - margin_available_within_cap: Available margin within the portfolio cap.
+                - margin_available_within_cap_percent: Available margin within cap as a percentage of the cap.
+        """
+        response = self.send_request(
+            method='GET'
+        ).json()
+
+        account = response.get('account', {})
+        
+        balance = float(account.get('balance', 0))
+        unrealized_pl = float(account.get('unrealizedPL', 0))
+        nav = float(account.get('NAV', 0))
+        margin_used = float(account.get('marginUsed', 0))
+        margin_available = float(account.get('marginAvailable', 0))
+        
+        sizing_capital = min(balance, nav)
+
+        portfolio_margin_cap = sizing_capital * portfolio_margin_cap_fraction
+        margin_available_within_cap = round(portfolio_margin_cap - margin_used, 4)
+        
+        # Calculate percentages
+        unrealized_pl_percent = round((unrealized_pl / sizing_capital), 4) if sizing_capital != 0 else 0
+        margin_used_percent = round((margin_used / sizing_capital), 4) if sizing_capital != 0 else 0
+        margin_available_percent = round((margin_available / sizing_capital), 4) if sizing_capital != 0 else 0
+        
+        margin_within_cap_percent = (
+            round((margin_available_within_cap / portfolio_margin_cap), 4) 
+            if portfolio_margin_cap != 0 else 0
+        )
+
+        return {
+            'account_balance': balance,
+            'unrealized_profit_loss': unrealized_pl,
+            'unrealized_profit_loss_percent': unrealized_pl_percent,
+            'net_asset_value': nav,
+            'sizing_capital': sizing_capital,
+            'total_margin_used': margin_used,
+            'total_margin_used_percent': margin_used_percent,
+            'remaining_margin_available': margin_available,
+            'remaining_margin_available_percent': margin_available_percent,
+            'portfolio_margin_cap': portfolio_margin_cap,
+            'margin_available_within_cap': margin_available_within_cap,
+            'margin_available_within_cap_percent': margin_within_cap_percent,
+        }
+
     @staticmethod
     def _instrument_parser(instruments: Union[list[str], str]) -> str:
         if isinstance(instruments, str):
