@@ -1,0 +1,14 @@
+[global.trade_risk]
+max_risk_per_trade_fraction  = 0.01
+max_margin_budget_per_trade_fraction = 0.10
+
+[global.portfolio_risk]
+total_open_risk_cap_fraction = 0.07
+total_used_margin_fraction = 0.70
+
+[[accounts]]
+name = "demo_primary"
+enabled = true                   # false skips this account entirely
+live = false                     # required, no default: you must choose
+oanda_account_id=""
+api_key_env = "OANDA_API_KEY"
