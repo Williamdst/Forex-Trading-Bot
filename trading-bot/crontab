@@ -1,0 +1,2 @@
+# Every hour from 4:00 AM through 4:00 PM Eastern (13 runs/day)
+*/5 4-16 * * * cd /app && claude -p "$(cat prompt.md)" --model claude-haiku-5-5 --dangerously-skip-permissions

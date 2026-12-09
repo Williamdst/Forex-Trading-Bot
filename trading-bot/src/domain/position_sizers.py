@@ -11,12 +11,22 @@
 
 # think about win percentage and the probability of losing N losing streak
 
+# consider taking into consideration risk already used on losing trades. if you lose 1% in the
+# morning you shouldn't add another 7% on top https://forex-scalping.com/viewtopic.php?t=12950 (Shadow Trader)
+# it's called a daily loss limit cap
+
+# open risk cap shrinks on drawdown?
+# open risk on the currency itself 2% (concentration risk)
+# pending orders count towards the cap
+# net/gross exposure on a pair (https://forex-study.com/forex-glossary/concentration-risk-in-forex/)
+
 def calculate_units_using_risk_and_stop_loss(
     instrument: str,
     sizing_capital: float,
     risk_fraction: float,
     stop_loss_pips: float,
-    quote_to_account_rate: float
+    quote_to_account_rate: float,
+    pip_decimal_place: int = 4
 ) -> int:
     """
     Calculates the number of units to trade based on a specific risk amount and
@@ -49,6 +59,9 @@ def calculate_units_using_risk_and_stop_loss(
         target_pip_value * 100 if 'JPY' in instrument.upper()
         else target_pip_value * 10000
     )
+
+    # TODO: TEST NEW UNIT RULE AND REMOVE INSTRUMENT
+    new_target_units = target_pip_value * (10 ** pip_decimal_place)
 
     return int(target_units / quote_to_account_rate)
 

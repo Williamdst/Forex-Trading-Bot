@@ -23,6 +23,7 @@ def calculate_trade_value(
 
     return int(abs(trade_units) * currency_price * quote_to_account_rate)
 
+# TODO: ADD IN UNITS, INSTRUMENT
 def calculate_trade_exit_values(
     entry_price: Union[float, str],
     trade_units: Union[int, str],
@@ -30,7 +31,7 @@ def calculate_trade_exit_values(
     take_profit_price: Optional[Union[float, str]] = None,
     quote_to_account_rate: Union[float, str] = 1.0,
     pip_decimal_place: Literal[2, 4] = 4
-):
+) -> dict:
     entry_price = float(entry_price)
     trade_units = int(trade_units)
     quote_to_account_rate = float(quote_to_account_rate)

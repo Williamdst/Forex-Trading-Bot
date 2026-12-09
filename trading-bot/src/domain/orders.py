@@ -15,6 +15,17 @@ class OrderPositionFill(str, Enum):
     REDUCE_ONLY = "REDUCE_ONLY"
     DEFAULT = "DEFAULT"
 
+class OrderType(str, Enum):
+    MARKET = "MARKET"
+    LIMIT = "LIMIT"
+    STOP = "STOP"
+    MARKET_IF_TOUCHED = "MARKET_IF_TOUCHED"
+    TAKE_PROFIT = "TAKE_PROFIT"
+    STOP_LOSS = "STOP_LOSS"
+    GUARANTEED_STOP_LOSS = "GUARANTEED_STOP_LOSS"
+    TRAILING_STOP_LOSS = "TRAILING_STOP_LOSS"
+    FIXED_PRICE = "FIXED_PRICE"
+
 @dataclass
 class ClientExtensions:
     id: str
